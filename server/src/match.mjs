@@ -7,7 +7,7 @@ const EVENT_LIMIT = 200;
 function now() { return Date.now(); }
 
 export class Match {
-  constructor(roomId, { clock = now, log = () => {} } = {}) {
+  constructor(roomId, { clock = now, log = () => {}, saveCheckpoint } = {}) {
     this.roomId = roomId;
     this.mode = roomMode(roomId);
     this.clock = clock;
@@ -17,7 +17,7 @@ export class Match {
     this.stateSeen = new Set();
     this.invulnerableUntil = new Map();
     this.events = [];
-    this.shared = new SharedState(this);
+    this.shared = new SharedState(this, saveCheckpoint);
   }
 
   snapshot() {

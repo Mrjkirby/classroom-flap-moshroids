@@ -162,3 +162,10 @@ The Mr. K shared-counter and shared-missile changes require the authenticated KN
 before publishing its corresponding Pages client. Restarting that service
 disconnects players and clears its transient rooms; check active connections
 and retain the previous image for rollback. This does not use or modify Firebase.
+
+KNAS counts ordinary asteroid points from the shared field and awards 1,000
+points to the pilot who finishes Mr. Kirby. Clearing the last ordinary rock
+or defeating Mr. Kirby checkpoints every contributor's cumulative asteroid
+score for that room's current 30-minute epoch. Mount a writable persistent
+MOSHROIDS_SCORE_DIRECTORY and the read-only delivery key at
+/run/secrets/moshroids-score. Pending deliveries retry every 30 seconds.

@@ -30,7 +30,7 @@ async function readJson(request, limit = 2048) {
 }
 
 export function createMoshroidsServer({
-  authenticate,
+  authenticate, saveCheckpoint,
   allowedOrigins = [],
   allowMissingOrigin = false,
   clock = () => Date.now(),
@@ -38,7 +38,7 @@ export function createMoshroidsServer({
   ready = true,
 } = {}) {
   if (typeof authenticate !== 'function') throw new Error('A server-side access-token verifier is required.');
-  const registry = new MatchRegistry({ clock, log });
+  const registry = new MatchRegistry({ clock, log, saveCheckpoint });
   const sessions = createGameSessions({ clock });
   const allowed = new Set(allowedOrigins);
   const connections = new Set();

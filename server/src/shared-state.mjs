@@ -10,8 +10,10 @@ import { MrKMissiles } from './mr-k-missiles.mjs';
 
 // One room owns shared resources. Local scores/physics remain player reports,
 // just as in Firebase; clients cannot select the reporting player's identity.
+import { RoundScores } from './score-checkpoints.mjs';
 export class SharedState {
-  constructor(match) {
+  constructor(match, saveCheckpoint) {
+    this.scores = new RoundScores(saveCheckpoint);
     this.match = match;
     this.destroyed = new Map();
     this.drops = new Map();
@@ -77,6 +79,7 @@ export class SharedState {
         this.fieldRevision++;
         this.emit('asteroids', [[id, record]]);
         this.missiles.launch(id, position, now);
+        this.scores.award(now, player.id, 1000, "mr-kirby");
       }
       return true;
     }
@@ -106,8 +109,12 @@ export class SharedState {
           id === `1vw-shot-${this.boss.round}-${uid}-${seq}` && now - shot.firedAt < SHOT_LIFETIME));
       if ((!projectile && (!epoch || Math.abs(Number(epoch[1]) - Math.floor(now / 1800000)) > 1)) ||
           this.destroyed.has(id) || this.destroyed.size >= 20000) return false;
+      const field = projectile ? [] : this.missiles.field.at(now).filter(rock => rock.id && !rock.cannonShot && rock.size);
+      const rock = field.find(rock => rock.id === id);
       const record = { asteroidId: id, destroyedBy: player.id, destroyedAt: now };
-      this.destroyed.set(id, record); this.fieldRevision++; this.emit('asteroids', [[id, record]]); return true;
+      this.destroyed.set(id, record); this.fieldRevision++; this.emit('asteroids', [[id, record]]);
+      if (rock) this.scores.award(now, player.id, rock.points, field.length === 1 ? 'field-clear' : null);
+      return true;
     }
     if (action === 'asteroidClear') {
       if (!this.match.clients.get(player.id)?.testerAuthorized) return false;
