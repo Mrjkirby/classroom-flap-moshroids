@@ -57,9 +57,9 @@ rollback points. No gameplay database migration or NAS rebuild is required.
 - `server/src/`: existing in-memory room authority, one-use grant verification,
   rotating reconnect credentials, atomic claims, snapshots and shared events.
 - `src/weaponSystem.js`, `gunDropSystem.js`, `gunDropMultiplayer.js`: one drop per
-  equipped gun on death; respawn grants the base gun again. Actual upgrades are gun
-  count, not a separate inventory. Room drops expire after twelve seconds; claims
-  are atomic. KNAS sends compact batches so a fully upgraded ship's drops fit
+  equipped gun on death. The pilot respawns with one base gun and cannot
+  collect guns from their own wreck. Other pilots have 12 seconds to collect them.
+  Each successful claim adds one gun, up to 40 guns per ship. KNAS sends compact batches so a fully upgraded ship's drops fit
   the server message limit. Firebase uses server-aligned time; KNAS stamps time
   on its server.
 - `src/mrKShake.js`: one local 800 ms shake for each new shared Mr. K destruction

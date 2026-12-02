@@ -75,6 +75,7 @@ export function createGunDropSystem({
   }
 
 
+  let life = 0;
   let pickupInProgress =
     false;
 
@@ -90,34 +91,14 @@ export function createGunDropSystem({
       return false;
     }
 
-    const identity =
-      getLocalIdentity();
+    life++;
+    const gunCount = weaponSystem.getGunCount();
+    weaponSystem.setGunCount(1);
 
-    if (!identity) {
-      return false;
-    }
+    const identity = getLocalIdentity();
+    if (!identity) return false;
 
-    const gunCount =
-      weaponSystem.getGunCount();
-
-    const drops =
-      weaponSystem.createDrops(
-        ship.x,
-        ship.y,
-        identity.uid,
-        gunCount
-      );
-
-    /*
-     * Death immediately resets the local player's weapon
-     * count to the starting gun.
-     *
-     * Shared publication is network persistence only and
-     * must not delay the local death sequence.
-     */
-    weaponSystem.setGunCount(
-      1
-    );
+    const drops = weaponSystem.createDrops(ship.x, ship.y, identity.uid, gunCount);
 
     if (!drops.length) {
       return true;
@@ -306,10 +287,10 @@ export function createGunDropSystem({
       return;
     }
 
-    const drop =
-      weaponSystem.findPickup(
-        ship
-      );
+    const identity = getLocalIdentity();
+    if (!identity) return;
+    const pickupLife = life;
+    const drop = weaponSystem.findPickup(ship, identity.uid);
 
     if (!drop) {
       return;
@@ -347,7 +328,7 @@ export function createGunDropSystem({
           dropId
         );
 
-      if (!claimed) {
+      if (!claimed || pickupLife !== life) {
         return;
       }
 

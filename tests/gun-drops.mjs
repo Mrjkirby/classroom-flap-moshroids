@@ -58,10 +58,11 @@ test('death and pickup run through the game coordinator and shared room authorit
     match.join({ studentId: id, displayName: id }, { send() {}, close() {} });
   let player = 'a';
   const weapons = new WeaponSystem();
+  let waitForClaim = Promise.resolve();
   const shared = {
     getGunDrops: () => match.shared.drops,
     publishGunDrops: async drops => match.shared.apply(match.players.get(player), 'dropPublish', { drops }),
-    claimGunDrop: async id => match.shared.apply(match.players.get(player), 'dropClaim', { id }),
+    claimGunDrop: async id => { const won = match.shared.apply(match.players.get(player), 'dropClaim', { id }); await waitForClaim; return won; },
     removeExpiredGunDrop: async id => match.shared.apply(match.players.get(player), 'dropExpire', { id }),
   };
   const module = (values) => new SyntheticModule(Object.keys(values), function () {
@@ -84,13 +85,30 @@ test('death and pickup run through the game coordinator and shared room authorit
   assert.equal(weapons.getGunCount(), 1);
   assert.equal(match.shared.drops.size, 1, 'starter gun is shared on death');
   const id = [...match.shared.drops.keys()][0];
-  player = 'b'; weapons.setGunCount(39); ship.visible = true; ship.state = 'ACTIVE';
+  ship.visible = true; ship.state = 'ACTIVE';
+  system.update();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(weapons.getGunCount(), 1, 'respawning on the wreck cannot reclaim its guns');
+  assert.equal(match.shared.drops.has(id), true);
+  player = 'b'; weapons.setGunCount(39);
   system.update();
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(weapons.getGunCount(), 40);
   assert.equal(published, 1);
   assert.equal(match.shared.drops.has(id), false);
   assert.equal(match.shared.apply(match.players.get('c'), 'dropClaim', { id }), false);
+  let acknowledge;
+  waitForClaim = new Promise(resolve => { acknowledge = resolve; });
+  match.shared.apply(match.players.get('c'), 'dropPublish', { drops: [{id:'late', x:ship.x, y:ship.y}] });
+  weapons.setGunCount(8);
+  system.update();
+  assert.equal(match.shared.drops.has('late'), false);
+  await system.dropLocalGuns(ship);
+  assert.equal(match.shared.drops.size, 8);
+  acknowledge();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(weapons.getGunCount(), 1, 'a previous life cannot award a gun after respawn');
+
 });
 
 for (const roomId of ['classroom', 'classroom-teams', 'classroom-1vw']) {

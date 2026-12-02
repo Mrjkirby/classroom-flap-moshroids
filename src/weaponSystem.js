@@ -264,7 +264,7 @@ export class WeaponSystem {
      PICKUP DETECTION
      ======================================================= */
 
-  findPickup(ship) {
+  findPickup(ship, excludedOwnerUid) {
     if (!ship?.visible) {
       return null;
     }
@@ -274,7 +274,7 @@ export class WeaponSystem {
       of this.drops.values()
     ) {
       if (
-        drop.collected
+        drop.collected || (excludedOwnerUid && drop.ownerUid === excludedOwnerUid)
       ) {
         continue;
       }
