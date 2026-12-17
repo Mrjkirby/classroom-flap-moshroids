@@ -4,6 +4,36 @@ MOSHROIDS is a multiplayer classroom Asteroids game. The deployed primary client
 uses the existing LLP/Snake login and KNAS realtime server. GitHub Pages continues
 to serve the same game URLs. No student PIN is sent to KNAS.
 
+## KNAS frontend pilot (December 17, 2026)
+
+The classroom still launches GitHub Pages. This build can also serve Classic,
+Teams and 1VW from the game process on port 8794 through the existing Worker
+and tunnel. It retains the one-use grant exchange and WebSocket. The asset
+handler snapshots the three entry pages, stylesheet and game modules at startup.
+It excludes server files, Firebase adapters and arbitrary filesystem paths.
+
+Build from a clean export at the repository root with
+`docker build -f server/Dockerfile -t moshroids:<revision> .`. Run
+`node --experimental-vm-modules --test server/test/*.test.mjs tests/*.mjs`
+and `wrangler deploy --dry-run -c server/edge-staging/wrangler.json`.
+Hosting defaults off. For an approved activation, set
+`MOSHROIDS_SERVE_CLIENT=true` on both server and Worker. Retain the existing
+GitHub origin and add the exact `https://moshroids-staging.mrjkirby.workers.dev`
+origin to the server's comma-separated `MOSHROIDS_ALLOWED_ORIGINS`.
+
+The private pilot used a loopback browser gateway, local Worker code, a remote
+Cloudflare VPC binding through the existing KNAS tunnel and a disposable KNAS
+container with synthetic grants and no score delivery. Chrome played all modes,
+reconnected on reload and saw a second player. Grant replay was denied. Live
+LLP issuance, renewal and school Wi-Fi still need verification.
+
+Before cutover, let the round finish, drain checkpoint writes and check for zero
+players. Preserve the image, Worker version, score volume and settings. Enable
+the compatible server first, then the Worker, then change the trusted launcher's
+destination and renewal origin together. Test all modes and renewal with an
+approved test account. For rollback restore the previous launcher first, then
+the Worker and server after draining. Restarting mid-round loses in-memory points.
+
 ## Release status — November 4, 2026
 
 The shared LLP login repair is active on the existing deployment as version 68

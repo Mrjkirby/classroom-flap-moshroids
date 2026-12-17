@@ -30,7 +30,7 @@ async function readJson(request, limit = 2048) {
 }
 
 export function createMoshroidsServer({
-  authenticate, saveCheckpoint,
+  authenticate, saveCheckpoint, serveClient,
   allowedOrigins = [],
   allowMissingOrigin = false,
   clock = () => Date.now(),
@@ -123,6 +123,7 @@ export function createMoshroidsServer({
       })();
       return;
     }
+    if (serveClient?.(request, response)) return;
     response.writeHead(404).end();
   });
   server.maxConnections = 256;

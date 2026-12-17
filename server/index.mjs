@@ -1,3 +1,4 @@
+import { loadClient } from './src/client-assets.mjs';
 import { createMoshroidsServer } from './src/app.mjs';
 import { configuredAuthenticator } from './src/auth/config.mjs';
 
@@ -17,6 +18,7 @@ if (!origins.length) throw new Error('MOSHROIDS_ALLOWED_ORIGINS must list the ex
 
 const server = createMoshroidsServer({
   saveCheckpoint,
+  serveClient: process.env.MOSHROIDS_SERVE_CLIENT === 'true' ? loadClient() : undefined,
   allowedOrigins: origins,
   authenticate: standby ? async () => { throw new Error('Classroom issuer not configured.'); } : configuredAuthenticator(),
   ready: !standby,

@@ -1,6 +1,8 @@
 // Transport-only edge. Classroom identity and all game state remain on KNAS.
 import { verifyBridge } from './verify-bridge.mjs';
-const ALLOWED_ORIGIN = 'https://mrjkirby.github.io';
+import { clientFile } from '../src/client-paths.mjs';
+const LEGACY_ORIGIN = 'https://mrjkirby.github.io';
+const GAME_ORIGIN = 'https://moshroids-staging.mrjkirby.workers.dev';
 
 function deny(status, text) {
   return new Response(text, { status, headers: { 'cache-control': 'no-store' } });
@@ -33,15 +35,28 @@ async function readBoundedBody(body, limit) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const hosted = env.MOSHROIDS_SERVE_CLIENT === 'true' && url.origin === GAME_ORIGIN;
+    const allowedOrigin = hosted && request.headers.get('Origin') === GAME_ORIGIN
+      ? GAME_ORIGIN : LEGACY_ORIGIN;
+    if (hosted && !url.search && clientFile(url.pathname)) {
+      if (request.method !== 'GET' || request.headers.has('Upgrade')) return deny(405, 'Method not allowed');
+      try {
+        return await env.MOSHROIDS_AUTH_STAGING.fetch(new Request(
+          'http://moshroids-realtime:8794' + url.pathname, { redirect: 'manual' },
+        ));
+      } catch {
+        return deny(502, 'MOSHROIDS staging origin unavailable');
+      }
+    }
     if (!url.search && url.pathname === '/verify') return verifyBridge(request, env);
     if (url.search || !['/health', '/ws', '/api/launch/redeem'].includes(url.pathname)) return deny(404, 'Not found');
     if (url.pathname === '/api/launch/redeem') {
       const origin = request.headers.get('Origin');
-      if (origin !== ALLOWED_ORIGIN || request.headers.has('Cookie') ||
+      if (origin !== allowedOrigin || request.headers.has('Cookie') ||
           request.headers.has('Authorization')) return deny(403, 'Forbidden');
       if (request.method === 'OPTIONS') {
         return new Response(null, { status: 204, headers: {
-          'access-control-allow-origin': ALLOWED_ORIGIN,
+          'access-control-allow-origin': allowedOrigin,
           'access-control-allow-methods': 'POST',
           'access-control-allow-headers': 'content-type',
           'access-control-max-age': '600',
@@ -56,7 +71,7 @@ export default {
       try {
         const body = await readBoundedBody(request.body, 2048);
         if (!body) return deny(400, 'Invalid request');
-        const headers = new Headers({ 'Content-Type': 'application/json', Origin: ALLOWED_ORIGIN });
+        const headers = new Headers({ 'Content-Type': 'application/json', Origin: allowedOrigin });
         return await env.MOSHROIDS_AUTH_STAGING.fetch(new Request(
           'http://moshroids-realtime:8794/api/launch/redeem',
           { method: 'POST', headers, body, redirect: 'manual' },
@@ -68,9 +83,9 @@ export default {
     }
     if (request.method !== 'GET') return deny(405, 'Method not allowed');
     const origin = request.headers.get('Origin');
-    if (origin && origin !== ALLOWED_ORIGIN) return deny(403, 'Forbidden');
+    if (origin && origin !== allowedOrigin) return deny(403, 'Forbidden');
     if (url.pathname === '/ws') {
-      if (origin !== ALLOWED_ORIGIN) return deny(403, 'Forbidden');
+      if (origin !== allowedOrigin) return deny(403, 'Forbidden');
       if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return deny(426, 'WebSocket required');
     } else if (request.headers.has('Upgrade')) return deny(400, 'Invalid upgrade');
 

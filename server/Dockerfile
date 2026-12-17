@@ -1,6 +1,10 @@
 FROM node:24-alpine
 WORKDIR /app
-COPY --chown=node:node server ./server
+COPY --chown=node:node server/index.mjs ./server/
+COPY --chown=node:node server/src ./server/src
+COPY --chown=node:node index.html style.css ./
+COPY --chown=node:node teams/index.html ./teams/
+COPY --chown=node:node 1vw/index.html ./1vw/
 COPY --chown=node:node src ./src
 USER node
 ENV PORT=8794 BIND_HOST=0.0.0.0
