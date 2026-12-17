@@ -3,10 +3,15 @@
 export const gameOrigin = 'https://moshroids-staging.mrjkirby.workers.dev';
 const oldPortal = 'https://spelling-snake-mr-kirby.mr-kirby.chatgpt.site';
 
-export function hostedSource(file, source) {
+export function hostedSource(file, source, native = false) {
+  if (native && file === 'src/bootstrap.js') return "import './transport/llp-signin.js';";
   if (file.endsWith('.html')) {
     source = source.replace(/<a class="classroom-launch-link"[^>]*>[^<]*<\/a>/,
       '<p class="knas-launch-help">A verified LLP launch is required. Return to your sign-in window to play.</p>');
+    if (native) source = source.replace(/<div class="pilot-login-panel">[\s\S]*?<\/section>/,
+      '<div class="pilot-login-panel"><div class="wormhole-kicker">LLP MULTIPLAYER</div>' +
+      '<h1 id="pilotLoginTitle">MOSHROIDS</h1><div id="llpEntry">Loading sign-in…</div>' +
+      '<div class="pilot-login-status" id="pilotLoginStatus" role="status"></div></div></section>');
   } else if (file === 'src/transport/launch-adapter.js') {
     // A fixed, exact target for opener messages. Never trust a query parameter
     // or a caller-supplied origin. The server must still validate each grant.

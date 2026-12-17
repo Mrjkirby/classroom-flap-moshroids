@@ -697,3 +697,25 @@ kbd {
   letter-spacing: .08em;
   text-align: center;
 }
+
+/* The standalone KNAS sign-in shares the existing cockpit palette. */
+.pilot-login-overlay:has(#llpEntry) { overflow:auto; align-content:safe center; }
+#llpEntry nav { display:flex; gap:5px; margin:20px 0; }
+#llpEntry nav a, #llpExit, #llpEntry button {
+  font:600 14px/1.3 system-ui,sans-serif;
+  padding:10px 8px; border:1px solid var(--line); border-radius:5px;
+  background:#10191a; color:var(--ink); cursor:pointer;
+}
+#llpEntry nav a { flex:1; text-decoration:none; }
+#llpEntry nav a[aria-current] { border-color:var(--cyan); color:var(--cyan); background:#102727; }
+#llpSignIn { display:grid; gap:15px; text-align:left; font:500 14px system-ui,sans-serif; }
+#llpSignIn input {
+  display:block; width:100%; padding:11px; margin-top:6px; border:1px solid #47595a;
+  border-radius:5px; color:white; background:#080e10; font:17px system-ui,sans-serif;
+}
+#llpEntry :focus-visible, #llpExit:focus-visible { outline:2px solid var(--orange); outline-offset:2px; }
+#llpSignIn button[type=submit] { color:#061417; background:var(--cyan); font-size:16px; padding:13px; }
+#llpEntry button:disabled { opacity:.55; cursor:wait; }
+#llpEntry .llp-retry { display:block; margin:14px auto; }
+#llpEntry + #pilotLoginStatus { color:var(--orange); font:14px/1.4 system-ui,sans-serif; letter-spacing:0; }
+#llpExit { font-size:12px; padding:5px 9px; white-space:nowrap; }

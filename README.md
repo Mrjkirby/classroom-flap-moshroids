@@ -4,54 +4,43 @@ MOSHROIDS is a multiplayer classroom Asteroids game. The deployed primary client
 uses the existing LLP/Snake login and KNAS realtime server. GitHub Pages continues
 to serve the same game URLs. No student PIN is sent to KNAS.
 
-## Standalone KNAS client candidate
+## Standalone KNAS entry (December 17, 2026)
 
-The hosted build loads Classic, Teams and 1VW from KNAS. Its launch screens
-and reconnect guidance contain no Sites or GitHub links. Renewal messages
-target only the fixed KNAS game origin. The Pages build keeps its original
-portal. `server/src/hosted-client.mjs` applies this distinction at asset load
-and rejects leftover external launch dependencies.
+Open https://moshroids-staging.mrjkirby.workers.dev/ for Classic, or choose
+`/teams/` or `/1vw/`. Enter an existing LLP student login and four-digit PIN.
+Use **Sign out** before sharing a computer. The legacy GitHub Pages build and
+its authorized portal launches continue to work independently.
 
-**Activation gate:** Keep the candidate private until the KNAS launcher can
-issue, consume and renew room-bound grants using verified LLP identity.
-The current production verifier still calls the Snake site's server and is
-insufficient for independent operation. Removing links does not replace it.
-Do not enable anonymous play or transfer production keys to the test image.
+The existing Worker serves only the allowlisted client and API routes through
+its fixed private service. The KNAS HTTP server on internal port 8794 serves
+the frontend and game sockets. The hosted bootstrap loads
+`src/transport/llp-signin.js` before loading gameplay. The server-only
+`server/src/auth/llp-launch.mjs` calls LLP studentLogin and eduGetGameRegistry.
+The MOSHROIDS release row takes precedence. Without that row, the existing
+Snake launch gate applies. Missing or closed gates deny entry. Active students
+only, no separate tester bypass. The underlying LLP token stays in memory on
+KNAS. A secure host-only HttpOnly cookie and a per-tab handle allow renewal
+for up to one hour. Renewal rechecks getStudentSession and teacher release.
+Short single-use grants are consumed locally, scoped to the exact room and
+origin. The same rotating five-minute WebSocket leases and score delivery
+continue to apply. Only legacy requests use the legacy portal verifier.
 
-Use `node tools/verify-transport-browser.mjs --hosted` with PLAYWRIGHT_MODULE
-and CHROME_PATH set for the synthetic browser suite. Direct visits must stay
-signed out without opening a game socket. The suite injects synthetic grants
-into a local server. It does not verify classroom login or a production renewal.
+Run `node --experimental-vm-modules --test server/test/*.test.mjs tests/*.mjs`,
+`node --experimental-vm-modules tests/import-graph.mjs` and
+`node tools/verify-llp-browser.mjs` with PLAYWRIGHT_MODULE and CHROME_PATH
+configured. The latter uses loopback TLS and synthetic LLP accounts.
+No live student account is required. Keep synthetic services out of production.
 
-## KNAS frontend pilot (December 17, 2026)
-
-The classroom still launches GitHub Pages. This build can also serve Classic,
-Teams and 1VW from the game process on port 8794 through the existing Worker
-and tunnel. It retains the one-use grant exchange and WebSocket. The asset
-handler snapshots the three entry pages, stylesheet and game modules at startup.
-It excludes server files, Firebase adapters and arbitrary filesystem paths.
-
-Build from a clean export at the repository root with
-`docker build -f server/Dockerfile -t moshroids:<revision> .`. Run
-`node --experimental-vm-modules --test server/test/*.test.mjs tests/*.mjs`
-and `wrangler deploy --dry-run -c server/edge-staging/wrangler.json`.
-Hosting defaults off. For an approved activation, set
-`MOSHROIDS_SERVE_CLIENT=true` on both server and Worker. Retain the existing
-GitHub origin and add the exact `https://moshroids-staging.mrjkirby.workers.dev`
-origin to the server's comma-separated `MOSHROIDS_ALLOWED_ORIGINS`.
-
-The private pilot used a loopback browser gateway, local Worker code, a remote
-Cloudflare VPC binding through the existing KNAS tunnel and a disposable KNAS
-container with synthetic grants and no score delivery. Chrome played all modes,
-reconnected on reload and saw a second player. Grant replay was denied. Live
-LLP issuance, renewal and school Wi-Fi still need verification.
-
-Before cutover, let the round finish, drain checkpoint writes and check for zero
-players. Preserve the image, Worker version, score volume and settings. Enable
-the compatible server first, then the Worker, then change the trusted launcher's
-destination and renewal origin together. Test all modes and renewal with an
-approved test account. For rollback restore the previous launcher first, then
-the Worker and server after draining. Restarting mid-round loses in-memory points.
+Build from a clean archive with `docker build -f server/Dockerfile -t
+moshroids-knas:<revision> .`. Preserve the existing score outbox and service
+configuration. Check for a finished score epoch, zero players and empty outbox
+before restarting. Back up Compose and retain the previous Worker version.
+Enable MOSHROIDS_SERVE_CLIENT=true on the server and Worker and add the exact
+KNAS origin alongside the existing Pages origin in MOSHROIDS_ALLOWED_ORIGINS.
+Update the authenticated game container first, then publish only
+`server/edge-staging/wrangler.json`. Verify the public signed-out pages and
+both access paths. Roll back the Worker first, then restore the previous
+Compose file and image after draining. A restart loses in-memory round points.
 
 ## Release status — November 4, 2026
 

@@ -48,6 +48,21 @@ export default {
         return deny(502, 'MOSHROIDS staging origin unavailable');
       }
     }
+    if (hosted && !url.search && ['/api/llp/login','/api/llp/renew','/api/llp/logout'].includes(url.pathname)) {
+      if (request.method !== 'POST' || request.headers.get('Origin') !== GAME_ORIGIN ||
+          request.headers.has('Authorization') || request.headers.has('Upgrade')) return deny(403,'Forbidden');
+      if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || '')) return deny(415,'JSON required');
+      const headers = new Headers({Origin:GAME_ORIGIN, 'content-type':'application/json'});
+      const cookie = /(?:^|;\s*)(__Host-mosh=[0-9a-f]{64})(?:;|$)/.exec(request.headers.get('cookie') || '');
+      if (cookie) headers.set('Cookie',cookie[1]);
+      try {
+        const body = await readBoundedBody(request.body,2048);
+        return await env.MOSHROIDS_AUTH_STAGING.fetch(new Request('http://moshroids-realtime:8794'+url.pathname,
+          {method:'POST', headers, body, redirect:'manual'}));
+      } catch (error) {
+        return deny(error.message === 'Request body too large.' ? 413 : 502,'Sign-in unavailable');
+      }
+    }
     if (!url.search && url.pathname === '/verify') return verifyBridge(request, env);
     if (url.search || !['/health', '/ws', '/api/launch/redeem'].includes(url.pathname)) return deny(404, 'Not found');
     if (url.pathname === '/api/launch/redeem') {

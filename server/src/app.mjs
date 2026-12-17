@@ -30,7 +30,7 @@ async function readJson(request, limit = 2048) {
 }
 
 export function createMoshroidsServer({
-  authenticate, saveCheckpoint, serveClient,
+  authenticate, saveCheckpoint, serveClient, llp,
   allowedOrigins = [],
   allowMissingOrigin = false,
   clock = () => Date.now(),
@@ -47,6 +47,25 @@ export function createMoshroidsServer({
     if (request.url === '/health') {
       response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       return response.end(JSON.stringify({ ok: true, classroomReady: ready, serverNow: clock(), ...registry.status() }));
+    }
+    if (llp && request.url.startsWith('/api/llp/')) {
+      const origin = request.headers.origin;
+      if (request.method !== 'POST' || !allowed.has(origin) || origin !== llp.origin ||
+          !/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] || ''))
+        return json(response,403,{ok:false});
+      void (async () => {
+        try {
+          const body = await readJson(request);
+          const result = await llp.request(request.url, body, request.headers.cookie, origin);
+          if (result.cookie) response.setHeader('set-cookie', result.cookie);
+          json(response,200,result.body);
+        } catch (error) {
+          const expected = [401,403,429,503].includes(error.status);
+          json(response,expected ? error.status : 503,{ok:false,
+            error:expected ? error.message : 'LLP is unavailable. Please try again.'});
+        }
+      })();
+      return;
     }
     if (request.url === '/api/launch/redeem') {
       const origin = request.headers.origin;
@@ -94,7 +113,8 @@ export function createMoshroidsServer({
             return json(response, 400, { ok: false }, origin);
           }
           log('launch_redeem', { stage: 'issuer', outcome: 'attempted', grantPresent: true });
-          const identity = await authenticate({ accessToken: body.token, roomId: body.roomId, origin });
+          const verify = llp && origin === llp.origin ? llp.consume : authenticate;
+          const identity = await verify({ accessToken: body.token, roomId: body.roomId, origin });
           if (!identity?.studentId || !identity?.displayName) {
             log('launch_redeem', { stage: 'identity', outcome: 'unresolved', status: 401 });
             return json(response, 401, { ok: false }, origin);
@@ -173,6 +193,7 @@ export function createMoshroidsServer({
           try {
             const gameSession = sessions.resume(message.resumeToken, message.roomId, origin);
             const identity = gameSession.identity;
+            if (identity.valid) connection.valid = identity.valid;
             const studentId = safeText(identity?.studentId, 96);
             const displayName = safeText(identity?.displayName, 32);
             if (!studentId || !displayName) return connection.close(4003, 'Authentication failed.');
@@ -207,7 +228,8 @@ export function createMoshroidsServer({
     });
     connections.add(connection);
   });
-  const cleanupTimer = setInterval(() => { registry.cleanup(); sessions.cleanup(); }, 5_000).unref();
+  const cleanupTimer = setInterval(() => { registry.cleanup(); sessions.cleanup(); llp?.cleanup();
+    for (const socket of connections) if (socket.valid && !socket.valid()) socket.close(4003, 'Sign in again.'); }, 5_000).unref();
   const missileTimer = setInterval(() => registry.tick(), 50).unref();
   return {
     server,

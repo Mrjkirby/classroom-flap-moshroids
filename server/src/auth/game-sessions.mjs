@@ -30,7 +30,7 @@ export function createGameSessions({ clock = () => Date.now(), limit = 256 } = {
       if (!valid(token)) throw new Error('Invalid game session.');
       const key = hash(token);
       const session = records.get(key);
-      if (!session || session.roomId !== roomId || session.origin !== origin) throw new Error('Invalid game session.');
+      if (!session || (session.identity.valid && !session.identity.valid()) || session.roomId !== roomId || session.origin !== origin) throw new Error('Invalid game session.');
       records.delete(key);
       return put(session);
     },
