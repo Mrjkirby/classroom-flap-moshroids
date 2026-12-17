@@ -2,7 +2,7 @@
 import { verifyBridge } from './verify-bridge.mjs';
 import { clientFile } from '../src/client-paths.mjs';
 const LEGACY_ORIGIN = 'https://mrjkirby.github.io';
-const GAME_ORIGIN = 'https://moshroids-staging.mrjkirby.workers.dev';
+import { gameOrigin as GAME_ORIGIN } from '../src/hosted-client.mjs';
 
 function deny(status, text) {
   return new Response(text, { status, headers: { 'cache-control': 'no-store' } });

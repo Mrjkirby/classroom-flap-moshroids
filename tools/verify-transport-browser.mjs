@@ -6,6 +6,8 @@ import { readFile } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createMoshroidsServer } from '../server/src/app.mjs';
+import { hostedSource } from '../server/src/hosted-client.mjs';
+const hosted = process.argv.includes('--hosted');
 const playwright = await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
 const { chromium } = playwright.default || playwright;
 const root = resolve(import.meta.dirname, '..');
@@ -17,6 +19,8 @@ const web = http.createServer(async (req, res) => {
   try {
     res.setHeader('content-type', ({ '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' })[extname(path)] || 'application/octet-stream');
     let body = await readFile(path);
+    if (hosted && !pathname.startsWith('/knas-staging/'))
+      body = hostedSource(path.slice(root.length + 1), body.toString());
     if (pathname === '/src/transport/config.js')
       body = body.toString().replace('wss://moshroids-staging.mrjkirby.workers.dev/ws', testWebSocketUrl);
     res.end(body);
@@ -174,7 +178,11 @@ try {
     assert.equal(await page.locator('#pilotLoginOverlay').isVisible(), true);
     assert.equal(await page.locator('#pilotLoginForm').count(), 0);
     const portal = page.getByRole('link', { name: 'OPEN CLASSROOM PORTAL' });
-    assert.equal(await portal.getAttribute('href'), 'https://spelling-snake-mr-kirby.mr-kirby.chatgpt.site/');
+    if (hosted && path !== '/knas-staging/') {
+      assert.equal(await portal.count(), 0);
+      assert.equal(await page.locator('a[href*="chatgpt.site"]').count(), 0);
+      assert.equal(await page.locator('.knas-launch-help').isVisible(), true);
+    } else assert.equal(await portal.getAttribute('href'), 'https://spelling-snake-mr-kirby.mr-kirby.chatgpt.site/');
     assert.deepEqual(firebase, [], 'direct visits must not load Firebase');
     assert.deepEqual(sockets, [], 'a direct visit cannot join without a classroom grant');
     console.log(`${path}: direct visit requires classroom launch; zero Firebase requests or unauthenticated sockets`);

@@ -4,6 +4,25 @@ MOSHROIDS is a multiplayer classroom Asteroids game. The deployed primary client
 uses the existing LLP/Snake login and KNAS realtime server. GitHub Pages continues
 to serve the same game URLs. No student PIN is sent to KNAS.
 
+## Standalone KNAS client candidate
+
+The hosted build loads Classic, Teams and 1VW from KNAS. Its launch screens
+and reconnect guidance contain no Sites or GitHub links. Renewal messages
+target only the fixed KNAS game origin. The Pages build keeps its original
+portal. `server/src/hosted-client.mjs` applies this distinction at asset load
+and rejects leftover external launch dependencies.
+
+**Activation gate:** Keep the candidate private until the KNAS launcher can
+issue, consume and renew room-bound grants using verified LLP identity.
+The current production verifier still calls the Snake site's server and is
+insufficient for independent operation. Removing links does not replace it.
+Do not enable anonymous play or transfer production keys to the test image.
+
+Use `node tools/verify-transport-browser.mjs --hosted` with PLAYWRIGHT_MODULE
+and CHROME_PATH set for the synthetic browser suite. Direct visits must stay
+signed out without opening a game socket. The suite injects synthetic grants
+into a local server. It does not verify classroom login or a production renewal.
+
 ## KNAS frontend pilot (December 17, 2026)
 
 The classroom still launches GitHub Pages. This build can also serve Classic,

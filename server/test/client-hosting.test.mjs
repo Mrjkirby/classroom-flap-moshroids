@@ -50,3 +50,18 @@ test('launch and WebSocket keep exact origin binding, with legacy always availab
     ]) assert.equal((await worker.fetch(request, env)).status, accepted ? 204 : 403);
   }
 });
+
+test('KNAS modes, renewal and reconnect stay off Sites and GitHub', async t => {
+  const app = createMoshroidsServer({ authenticate: assert.fail, serveClient: loadClient() });
+  const { port } = await app.listen();
+  t.after(() => app.close());
+  for (const path of ['/', '/teams/', '/1vw/', '/src/transport/launch-adapter.js', '/src/transport/knas-player.js']) {
+    const res = await fetch('http://127.0.0.1:' + port + path);
+    assert.equal(res.status, 200);
+    const body = await res.text();
+    assert.doesNotMatch(body, /chatgpt\.site|github\.io/i);
+    if (path.endsWith('/')) assert.match(body, /verified LLP launch/);
+    if (path.endsWith('launch-adapter.js')) assert.ok(body.includes(game));
+    if (path.endsWith('knas-player.js')) assert.match(body, /Retry this game/);
+  }
+});

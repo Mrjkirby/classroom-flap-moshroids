@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { extname } from 'node:path';
+import { hostedSource } from './hosted-client.mjs';
 import { clientFile } from './client-paths.mjs';
 
 const root = new URL('../../', import.meta.url);
@@ -13,7 +14,7 @@ export function loadClient() {
       if (file.isFile() && clientFile('/' + dir + file.name)) files.push(dir + file.name);
     }
   }
-  const assets = new Map(files.map(file => [file, readFileSync(new URL(file, root))]));
+  const assets = new Map(files.map(file => [file, hostedSource(file, readFileSync(new URL(file, root), 'utf8'))]));
   return (request, response) => {
     if (request.method !== 'GET' || request.headers.upgrade) return false;
     const file = clientFile(request.url);
