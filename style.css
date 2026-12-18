@@ -719,3 +719,10 @@ kbd {
 #llpEntry .llp-retry { display:block; margin:14px auto; }
 #llpEntry + #pilotLoginStatus { color:var(--orange); font:14px/1.4 system-ui,sans-serif; letter-spacing:0; }
 #llpExit { font-size:12px; padding:5px 9px; white-space:nowrap; }
+
+.llp-back { display:inline-flex; align-items:center; padding: .5rem .7rem; border:1px solid #568487;
+  border-radius:6px; color:#a2f4ed; font:600 14px/1.2 system-ui,sans-serif; text-decoration:none; }
+.llp-back:hover, .llp-back:focus-visible { background:#18393e; text-decoration:underline; }
+.pilot-login-panel .llp-back { margin-bottom:1rem; position:relative; z-index:1; }
+.topbar-tools { flex-wrap:wrap; }
+body:has(#pilotLoginOverlay:not(.hidden)) .topbar-tools .llp-back { display:none; }
