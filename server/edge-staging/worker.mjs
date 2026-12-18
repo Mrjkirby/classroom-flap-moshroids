@@ -41,9 +41,10 @@ export default {
     if (hosted && !url.search && clientFile(url.pathname)) {
       if (request.method !== 'GET' || request.headers.has('Upgrade')) return deny(405, 'Method not allowed');
       try {
-        return await env.MOSHROIDS_AUTH_STAGING.fetch(new Request(
+        const response = await env.MOSHROIDS_AUTH_STAGING.fetch(new Request(
           'http://moshroids-realtime:8794' + url.pathname, { redirect: 'manual' },
         ));
+        return studentReturn(response);
       } catch {
         return deny(502, 'MOSHROIDS staging origin unavailable');
       }
@@ -125,3 +126,16 @@ export default {
     }
   },
 };
+
+// Keep active rooms running while older KNAS HTML still has the previous Back link.
+async function studentReturn(response) {
+  if (response.status !== 200 || !/^text\/html\b/i.test(response.headers.get('content-type') || '')) return response;
+  const html = (await response.text()).replaceAll(
+    'href="https://l2stu6.mr-kirby.chatgpt.site/#games"',
+    'href="https://llp-student.mrjkirby.workers.dev/#games"'
+  );
+  const headers = new Headers(response.headers);
+  for (const name of ['content-length','content-encoding','etag']) headers.delete(name);
+  headers.set('cache-control','no-store');
+  return new Response(html, { headers });
+}

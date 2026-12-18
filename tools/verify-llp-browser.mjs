@@ -61,7 +61,7 @@ try {
     if(process.env.PREVIEW && path==='/')await page.screenshot({path:process.env.PREVIEW});
     assert.equal(sockets,0);
     const back=page.getByRole('link',{name:'Back to LLP Games'});
-    assert.equal(await back.getAttribute('href'),'https://l2stu6.mr-kirby.chatgpt.site/#games');
+    assert.equal(await back.getAttribute('href'),'https://llp-student.mrjkirby.workers.dev/#games');
     await page.fill('[name=loginName]','synthetic');
     const submit=async pin=>{await page.fill('[name=pin]',pin);await page.click('#llpSignIn button');};
     if(path==='/'){
@@ -74,7 +74,7 @@ try {
     const count=checks;
     await submit('0123');
     await page.locator('#pilotLoginOverlay.hidden').waitFor({state:'attached'});
-    assert.equal(await back.getAttribute('href'),'https://l2stu6.mr-kirby.chatgpt.site/#games');
+    assert.equal(await back.getAttribute('href'),'https://llp-student.mrjkirby.workers.dev/#games');
     await page.keyboard.press('ArrowUp');await page.keyboard.press('Space');
     await page.waitForTimeout(1650);
     assert.ok(checks>count && sockets>=2,'expiry timer must obtain a fresh LLP lease');

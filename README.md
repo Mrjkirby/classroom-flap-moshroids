@@ -209,4 +209,4 @@ MOSHROIDS_SCORE_DIRECTORY and the read-only delivery key at
 /run/secrets/moshroids-score. Pending deliveries retry every 30 seconds.
 
 ## Returning to the classroom
-Back to LLP Games opens https://l2stu6.mr-kirby.chatgpt.site/#games in the same tab. This link passes no credentials and is only followed on request. The portal rechecks availability. Local mode and lobby controls stay separate.
+Back to LLP Games opens https://llp-student.mrjkirby.workers.dev/#games in the same tab. This link passes no credentials and is only followed on request. The portal rechecks availability. Local mode and lobby controls stay separate.

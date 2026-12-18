@@ -24,7 +24,7 @@ export function hostedSource(file, source, native = false) {
     throw new Error('External launch dependency in hosted asset: ' + file);
   // The one optional outbound destination is never a bootstrap or login dependency.
   if (native && file.endsWith('.html')) {
-    const back = '<a class="llp-back" rel="noreferrer" href="https://l2stu6.mr-kirby.chatgpt.site/#games">Back to LLP Games</a>';
+    const back = '<a class="llp-back" rel="noreferrer" href="https://llp-student.mrjkirby.workers.dev/#games">Back to LLP Games</a>';
     source = source.replace('<div class="pilot-login-panel">', '$&' + back)
       .replace('<div class="topbar-tools">', '$&' + back);
   }
